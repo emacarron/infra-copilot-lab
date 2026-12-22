@@ -1,0 +1,19 @@
+---
+- name: Instalar y habilitar Nginx
+  hosts: web
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Instalar Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Iniciar y habilitar Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
