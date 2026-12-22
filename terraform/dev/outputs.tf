@@ -27,3 +27,18 @@ output "subnet_id" {
   description = "ID de la subred."
   value       = azurerm_subnet.dev.id
 }
+
+output "virtual_machine_name" {
+  description = "Nombre de la máquina virtual Linux."
+  value       = azurerm_linux_virtual_machine.dev.name
+}
+
+output "virtual_machine_id" {
+  description = "ID de la máquina virtual Linux."
+  value       = azurerm_linux_virtual_machine.dev.id
+}
+
+output "virtual_machine_private_ip_address" {
+  description = "Dirección IP privada dinámica de la máquina virtual."
+  value       = azurerm_network_interface.dev.private_ip_address
+}

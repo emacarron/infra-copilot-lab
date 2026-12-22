@@ -28,6 +28,23 @@ variable "subnet_address_prefixes" {
   default     = ["10.20.1.0/24"]
 }
 
+variable "vm_size" {
+  description = "Tamaño de la máquina virtual Linux."
+  type        = string
+  default     = "Standard_B2s"
+}
+
+variable "vm_admin_username" {
+  description = "Nombre del usuario administrador de la máquina virtual."
+  type        = string
+  default     = "azureuser"
+}
+
+variable "vm_admin_ssh_public_key" {
+  description = "Clave pública SSH RSA del administrador, en formato OpenSSH."
+  type        = string
+}
+
 variable "tags" {
   description = "Etiquetas adicionales aplicadas a los recursos que las admiten."
   type        = map(string)
