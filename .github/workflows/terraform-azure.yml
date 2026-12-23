@@ -1,0 +1,68 @@
+name: Deploy Terraform to Azure
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: terraform-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: dev
+    defaults:
+      run:
+        working-directory: terraform/dev
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_USE_AZUREAD: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+      TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+      TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+      TF_IN_AUTOMATION: "true"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Check configuration
+        shell: bash
+        run: |
+          : "${ARM_CLIENT_ID:?Set the AZURE_CLIENT_ID variable}"
+          : "${ARM_TENANT_ID:?Set the AZURE_TENANT_ID variable}"
+          : "${ARM_SUBSCRIPTION_ID:?Set the AZURE_SUBSCRIPTION_ID variable}"
+          : "${TF_STATE_RESOURCE_GROUP:?Set the TF_STATE_RESOURCE_GROUP variable}"
+          : "${TF_STATE_STORAGE_ACCOUNT:?Set the TF_STATE_STORAGE_ACCOUNT variable}"
+          : "${TF_STATE_CONTAINER:?Set the TF_STATE_CONTAINER variable}"
+
+      - name: Initialize Terraform
+        run: |
+          terraform init -input=false -lockfile=readonly \
+            -backend-config="resource_group_name=$TF_STATE_RESOURCE_GROUP" \
+            -backend-config="storage_account_name=$TF_STATE_STORAGE_ACCOUNT" \
+            -backend-config="container_name=$TF_STATE_CONTAINER" \
+            -backend-config="key=dev.terraform.tfstate"
+
+      - name: Check formatting and validate
+        run: |
+          terraform fmt -check -recursive
+          terraform validate
+
+      - name: Plan
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Apply
+        run: terraform apply -input=false tfplan
